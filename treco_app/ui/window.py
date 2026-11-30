@@ -28,8 +28,9 @@ try:
 except Exception:
     DND_OK = False
 
-W, H = (440, 540) if MAC else (420, 420)  # no Windows, quase quadrada
-MIN_W, MIN_H = 340, 420  # menor que isso os botões não cabem
+# quase quadrada; no Mac cada medida vira 2 pontos na tela, e um MacBook tem só uns 900 de altura
+W, H = (380, 350) if MAC else (420, 420)
+MIN_W, MIN_H = 340, 330  # menor que isso os botões não cabem
 RAIL_W, TOP_H, BAR_H = 66, 24, 34  # trilho preto à esquerda, faixa de cima e barra de baixo
 PAD, CHIP_H = 12, 17  # margem da área principal e altura das etiquetas de arquivo
 HEADER_H, FOOTER_H = TOP_H, BAR_H  # nomes antigos (usados por outras janelas)
@@ -173,6 +174,11 @@ class App:
         self.max_h = (root.winfo_screenheight() - 56) // self.scale
         self.w, self.h = W, height
         saved = prefs.get("window_size")
+        if MAC and not prefs.get("smaller_window"):  # uma vez só: até a 1.3 a janela enchia a tela do MacBook
+            prefs.put("smaller_window", True)
+            if isinstance(saved, (list, tuple)) and len(saved) == 2 and saved[1] >= self.max_h * .9:
+                saved = None
+                prefs.put("window_size", None)
         if isinstance(saved, (list, tuple)) and len(saved) == 2:
             self.w = max(MIN_W, min(self.max_w, int(saved[0])))
             self.h = max(MIN_H, min(self.max_h, int(saved[1])))
@@ -213,6 +219,7 @@ class App:
         self.tab = None
         self.url = TextField("", 2048)
         self.dl_quality = "Melhor"
+        self.dl_audio = prefs.get("audio_format")
         self.row_h = None
         self.layout = None
         self.utilities = None
@@ -672,7 +679,8 @@ class App:
                 ui.later(self.open_context, op, ui.mx, ui.my)
 
     def tab_download(self, ui, area, kinds):
-        from ..modules.download import AUDIO, QUALITIES
+        from ..core import prefs
+        from ..modules.download import AUDIO, AUDIO_FORMATS, QUALITIES
         g = ui.g
         x, y, w, h = area
         g.text(x, y + 6, "Link", INK, True)
@@ -687,7 +695,16 @@ class App:
         self.dl_quality = ui.segmented("dl-quality", x + 76, y + 31, w - 76, list(QUALITIES), self.dl_quality)
         label = "Baixar áudio" if self.dl_quality == AUDIO else "Baixar vídeo"
         top = y + 54
-        ui.button("dl-go", x, top, w, min(44, h - 54), label, on=self.start_download, enabled=bool(self.url.text.strip()),
+        if self.dl_quality == AUDIO:  # só o áudio: escolhe também o formato do arquivo
+            if self.dl_audio not in AUDIO_FORMATS:
+                self.dl_audio = "MP3"
+            g.text(x, y + 58, "Formato", INK, True)
+            chosen = ui.segmented("dl-audio", x + 76, y + 54, w - 76, list(AUDIO_FORMATS), self.dl_audio)
+            if chosen != self.dl_audio:
+                self.dl_audio = chosen
+                prefs.put("audio_format", chosen)
+            top += 23
+        ui.button("dl-go", x, top, w, min(44, y + h - top), label, on=self.start_download, enabled=bool(self.url.text.strip()),
                   tone=BLUE, bold=True, size=1.7)
 
     # --- arquivos: etiquetas com o tipo, o nome e um x para tirar da lista
@@ -1842,7 +1859,7 @@ class App:
             self.say("Esse link já está baixando")
             return
         site = download.site_name(url)
-        quality = self.dl_quality
+        quality, audio = self.dl_quality, self.dl_audio
         folder = self.out_dir or os.path.expanduser("~/Downloads")
         row = Row(url, "audio" if quality == download.AUDIO else "video")
         row.name, row.sub = site, "Procurando o vídeo…"
@@ -1852,12 +1869,12 @@ class App:
         self.start_row(row, job, "Baixando")
         self.url.set("")
         self.host.focus = None
-        self.pool.submit(self.download_worker, url, quality, folder, job)
+        self.pool.submit(self.download_worker, url, quality, folder, job, audio)
 
-    def download_worker(self, url, quality, folder, job):
+    def download_worker(self, url, quality, folder, job, audio):
         from ..modules import download
         try:
-            result = download.fetch(url, quality, folder, job)
+            result = download.fetch(url, quality, folder, job, audio)
             self.root.after(0, self.download_done, url, result)
         except Cancelled:
             self.root.after(0, self.download_failed, url, None, "Download cancelado")

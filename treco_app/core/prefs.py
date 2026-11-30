@@ -32,7 +32,9 @@ DEFAULTS = {
     "summary_format": "txt",
     "shot_format": "PNG",
     "hide_dock": True,  # ao fechar a janela, o Treco sai do Dock e fica só na barra de menus
+    "audio_format": "MP3",  # formato do "Baixar áudio"
     "welcome_seen": False,
+    "smaller_window": False,  # já passou para a janela menor da versão 1.4
     "window_size": None,  # (largura, altura) em pixels do Treco
 }
 _lock = threading.Lock()

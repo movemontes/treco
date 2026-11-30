@@ -14,6 +14,9 @@ from ..core.paths import find_tool
 AUDIO = "Áudio"
 DOWNLOAD_SPAN = .85  # o resto da barra fica para a conversão, quando ela for necessária
 QUALITIES = {"Melhor": 1080, "720p": 720, "480p": 480, AUDIO: None}
+# formato escolhido: (codec do yt-dlp, qual áudio do site preferir para não recodificar à toa)
+AUDIO_FORMATS = {"MP3": ("mp3", "ba/b"), "M4A": ("m4a", "ba[ext=m4a]/ba/b"), "WAV": ("wav", "ba/b"),
+                 "FLAC": ("flac", "ba/b"), "OGG": ("vorbis", "ba/b"), "OPUS": ("opus", "ba[acodec=opus]/ba/b")}
 Result = namedtuple("Result", "path title total")
 
 
@@ -86,7 +89,7 @@ def friendly(error):
     return "Não consegui baixar"
 
 
-def options(quality, folder, hook):
+def options(quality, folder, hook, audio="MP3"):
     settings = {
         "outtmpl": os.path.join(folder, "download.%(ext)s"),
         "noplaylist": True,
@@ -109,8 +112,8 @@ def options(quality, folder, hook):
         settings["js_runtimes"] = {"deno": {"path": deno}}
     height = QUALITIES[quality]
     if height is None:
-        settings["format"] = "ba/b"
-        settings["postprocessors"] = [{"key": "FFmpegExtractAudio", "preferredcodec": "mp3", "preferredquality": "192"}]
+        codec, settings["format"] = AUDIO_FORMATS[audio]
+        settings["postprocessors"] = [{"key": "FFmpegExtractAudio", "preferredcodec": codec, "preferredquality": "192"}]
     else:
         settings["format"] = video_format(height)
         settings["merge_output_format"] = "mp4"
@@ -142,7 +145,7 @@ def make_playable(source, job):
     return target
 
 
-def fetch(url, quality, folder, job=None):
+def fetch(url, quality, folder, job=None, audio="MP3"):
     """Baixa numa pasta oculta e só coloca o arquivo no destino quando estiver completo."""
     import yt_dlp
     job = job or Job()
@@ -166,7 +169,7 @@ def fetch(url, quality, folder, job=None):
     work = tempfile.mkdtemp(prefix=".treco_download_", dir=folder)
     try:
         job.check()
-        with yt_dlp.YoutubeDL(options(quality, work, hook)) as client:
+        with yt_dlp.YoutubeDL(options(quality, work, hook, audio)) as client:
             info = client.extract_info(url, download=True)
         job.check()
         total = 1
