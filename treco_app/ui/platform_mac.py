@@ -180,12 +180,50 @@ class Overlay:
         self.panel.orderOut_(None)
 
     def push(self, img, x, y):
+        """Troca a imagem só quando ela muda (converter custa caro); mexer a janela é barato."""
         import Quartz
-        Quartz.CATransaction.begin()
-        Quartz.CATransaction.setDisableActions_(True)
-        self.layer.setContents_(cg_image(img))
-        Quartz.CATransaction.commit()
-        self.move(x, y)
+        if img is not getattr(self, "shown", None):
+            self.shown = img
+            Quartz.CATransaction.begin()
+            Quartz.CATransaction.setDisableActions_(True)
+            self.layer.setContents_(cg_image(img))
+            Quartz.CATransaction.commit()
+        if (x, y) != getattr(self, "spot", None):
+            self.spot = (x, y)
+            self.move(x, y)
+
+    def frame_clock(self, callback):
+        """Chama callback a cada quadro da tela (60, 120 Hz…), no ritmo do monitor onde a janela está.
+        Devolve o relógio (pause/resume) ou None em macOS antigo (antes do 14)."""
+        view = self.panel.contentView()
+        if not hasattr(view, "displayLinkWithTarget_selector_"):
+            return None
+        from AppKit import NSRunLoop, NSRunLoopCommonModes
+        target = _FrameTarget.alloc().init()
+        target.callback = callback
+        link = view.displayLinkWithTarget_selector_(target, "step:")
+        link.setPaused_(True)
+        link.addToRunLoop_forMode_(NSRunLoop.mainRunLoop(), NSRunLoopCommonModes)
+        self.frame_target = target  # guarda: o relógio não segura o alvo sozinho
+        return link
+
+
+def _frame_target_class():
+    from Foundation import NSObject
+
+    class TrecoFrameTarget(NSObject):
+        def step_(self, _link):
+            try:
+                self.callback()
+            except Exception:
+                pass
+    return TrecoFrameTarget
+
+
+try:
+    _FrameTarget = _frame_target_class()
+except Exception:  # sem PyObjC: o Overlay também não existe
+    _FrameTarget = None
 
 
 def push_layered(overlay, img, x, y, alpha=255):

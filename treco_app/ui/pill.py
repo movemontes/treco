@@ -17,7 +17,8 @@ WIDTH, HEIGHT = 172, 36
 BUDDY_W, BUDDY_H = 206, 46  # com o Disquetinho
 SHADOW = 3  # sombra dura, como no resto do visual
 OFFSET_X, OFFSET_Y = 18, 20
-FRAME_MS = 33
+FRAME_MS = 33  # Windows (e Mac antigo): o Mac novo segue o relógio da tela
+FOLLOW = 0.45  # quanto anda em direção ao mouse a cada 1/30 s
 # pose do Disquetinho para cada momento
 POSES = {"work": "pensando", "pulse": "pensando", "info": "surpreso", "error": "triste", "done": "joinha"}
 
@@ -55,6 +56,12 @@ class ProgressPill:
         self.image = None
         self.info = None
         self.info_until = 0
+        self.clock, self.last_tick = None, 0.0
+        if MAC:
+            try:
+                self.clock = self.win.frame_clock(self.frame)
+            except Exception:
+                self.clock = None
 
     # --- chamadas seguras de qualquer thread
     def begin(self, label):
@@ -118,27 +125,41 @@ class ProgressPill:
         self.last_key = None
         self.win.geometry(f"{self.w}x{self.h}+{int(self.x)}+{int(self.y)}")
         self.win.deiconify()
-        self.tick()
+        self.last_tick = time.monotonic()
+        if self.clock is not None:
+            self.clock.setPaused_(False)
+        else:
+            self.tick()
 
     def tick(self):
+        """Sem o relógio da tela: um quadro a cada FRAME_MS."""
+        if self.running:
+            self.frame()
+            self.root.after(FRAME_MS, self.tick)
+
+    def frame(self):
         if not self.running:
             return
+        now = time.monotonic()
+        dt, self.last_tick = min(.1, now - self.last_tick), now
+        follow = 1 - (1 - FOLLOW) ** (dt * 30)  # mesmo movimento em 30, 60 ou 120 quadros por segundo
         tx, ty = self.target()
-        self.x += (tx - self.x) * 0.45
-        self.y += (ty - self.y) * 0.45
+        self.x += (tx - self.x) * follow
+        self.y += (ty - self.y) * follow
         if abs(tx - self.x) < self.s:
             self.x = tx
         if abs(ty - self.y) < self.s:
             self.y = ty
-        if not self.tasks and time.monotonic() >= self.finish_until:
+        if not self.tasks and now >= self.finish_until:
             self.running = self.visible = False
+            if self.clock is not None:
+                self.clock.setPaused_(True)
             self.win.withdraw()
             return
         try:
             self.draw()
         except Exception:
             pass
-        self.root.after(FRAME_MS, self.tick)
 
     # --- desenho
     def state(self):
