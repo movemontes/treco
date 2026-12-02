@@ -170,6 +170,12 @@ def main():
         from .welcome import show_once
         # recado de boas-vindas e depois o tour do Disquetinho, só na primeira vez
         root.after(900, lambda: show_once(app, then=app.maybe_tour))
+    try:  # "Iniciar com o Mac" apontando para outro lugar: conserta
+        from .tray import autostart_refresh
+        autostart_refresh()
+    except Exception as error:
+        from ..core.log import log_error
+        log_error("iniciar com o Mac", error)
     from .update_ui import check_later
     check_later(app)  # versão nova no GitHub? confere uma vez por dia
     root.mainloop()

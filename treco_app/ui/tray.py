@@ -29,6 +29,32 @@ def agent_command():
     return [sys.executable, os.path.abspath(sys.argv[0]), "--bandeja"]
 
 
+def write_agent():
+    """Item de início do Mac. AssociatedBundleIdentifiers faz os Ajustes mostrarem "Treco" com o ícone,
+    e não o nome do programa que abre o app (aparecia "python")."""
+    import plistlib
+    path = agent_path()
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "wb") as f:
+        plistlib.dump({"Label": AGENT_LABEL, "ProgramArguments": agent_command(), "RunAtLoad": True,
+                       "AssociatedBundleIdentifiers": ["app.treco"]}, f)
+
+
+def autostart_refresh():
+    """Treco instalado: se o "Iniciar com o Mac" estiver ligado mas apontando para outro lugar
+    (outra pasta, o código-fonte, uma versão antiga), refaz apontando para este Treco."""
+    if not (MAC and getattr(sys, "frozen", False) and os.path.exists(agent_path())):
+        return
+    import plistlib
+    try:
+        with open(agent_path(), "rb") as f:
+            data = plistlib.load(f)
+    except Exception:
+        data = {}
+    if data.get("ProgramArguments") != agent_command() or "AssociatedBundleIdentifiers" not in data:
+        write_agent()
+
+
 def autostart_on():
     if MAC:
         return os.path.exists(agent_path())
@@ -48,9 +74,7 @@ def autostart_toggle():
         if os.path.exists(path):
             os.remove(path)
         else:
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            with open(path, "wb") as f:
-                plistlib.dump({"Label": AGENT_LABEL, "ProgramArguments": agent_command(), "RunAtLoad": True}, f)
+            write_agent()
         return
     import winreg
     enabled = autostart_on()
