@@ -22,15 +22,35 @@ def short_notes(body):
 
 
 class UpdateDialog(ToolDialog):
-    def __init__(self, app, info):
+    def __init__(self, app, info, state="offer"):
         super().__init__(app, "Atualização", 300, 150)
-        self.info = info
-        self.state, self.progress, self.error = "offer", 0.0, None
+        self.info = info or {}
+        self.state, self.progress, self.error = state, 0.0, None
         self.host.frame()
+
+    def found(self, info):
+        """Resposta do GitHub chegou (procura feita pelo menu)."""
+        if info:
+            self.info, self.state = info, "offer"
+        else:
+            self.state = "latest"
+        self.host.invalidate()
 
     def body(self, ui):
         g = ui.g
         x, y = 16, 26
+        if self.state in ("checking", "latest", "offline"):  # procura pelo menu: sempre mostra uma resposta
+            title = {"checking": "Procurando versão nova…", "latest": "Você já tem a versão mais nova",
+                     "offline": "Não consegui ver se tem versão nova"}[self.state]
+            g.text(x, y, title, RED if self.state == "offline" else BLUE, True, 1.1)
+            g.text(x, y + 20, f"Você tem a versão {VERSION}.", DARK)
+            if self.state == "offline":
+                for i, part in enumerate(wrap("Confira a internet. Se tiver um firewall (como o LuLu), libere o Treco nele.",
+                                              self.dw - 2 * x)[:3]):
+                    g.text(x, y + 38 + i * 12, part, DARK)
+            if self.state != "checking":
+                ui.button("ok", self.dw - 86, self.dh - 30, 70, 17, "OK", on=self.close, tone=BLUE, bold=True)
+            return
         g.text(x, y, f"Treco {self.info['version']} saiu!", BLUE, True, 1.25)
         y += 20
         g.text(x, y, f"Você tem a versão {VERSION}.", DARK)
@@ -83,19 +103,32 @@ def check(app, manual=False):
             app.say("Atualização ainda não configurada")
         return
 
+    # pelo menu: a janela abre na hora ("Procurando…") e mostra a resposta, mesmo com o Treco escondido
+    dialog = UpdateDialog(app, None, "checking") if manual else None
+
+    def answer(info, failed=False):
+        if dialog is None:
+            if info:
+                UpdateDialog(app, info)
+            return
+        try:
+            if failed:
+                dialog.state = "offline"
+                dialog.host.invalidate()
+            else:
+                dialog.found(info)
+        except Exception:
+            pass  # a pessoa já fechou a janela
+
     def work():
         try:
             info = updater.latest()
             updater.mark_checked()
         except Exception as error:
             log_error("procurar atualização", error)
-            if manual:
-                app.root.after(0, lambda: app.say("Não consegui ver se tem versão nova"))
+            app.root.after(0, lambda: answer(None, True))
             return
-        if info:
-            app.root.after(0, lambda: UpdateDialog(app, info))
-        elif manual:
-            app.root.after(0, lambda: app.say("Você já tem a versão mais nova"))
+        app.root.after(0, lambda: answer(info))
     threading.Thread(target=work, daemon=True).start()
 
 

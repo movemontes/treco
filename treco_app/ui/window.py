@@ -349,8 +349,13 @@ class App:
         return {"Treco": [("Adicionar arquivos…", self.pick_files), ("Adicionar pasta…", self.pick_folder), None,
                           (("✓ " if autostart_on() else "") + tr(start), autostart_toggle),
                           (("✓ " if mascot.enabled() else "") + tr("Disquetinho"), self.toggle_mascot),
-                          ("Ver o tour", self.start_tour), ("Sobre o Treco", self.show_about), None,
+                          ("Ver o tour", self.start_tour), ("Procurar atualização…", self.check_update),
+                          ("Sobre o Treco", self.show_about), None,
                           ("Esconder", self.hide_window), ("Sair", self.quit)]}
+
+    def check_update(self):
+        from .update_ui import check
+        check(self, manual=True)
 
     # --- categorias em quadrados; a escolhida se abre embaixo com as opções
     def categories(self, kinds):
