@@ -143,3 +143,14 @@ Estes comandos saem com código 0 quando dá certo e criam um arquivo novo ao la
 - O Treco segue o idioma do sistema; no Mac dá para trocar no menu Treco (Português / English), e a troca vale na hora. `TRECO_LANG=en` ou `pt` força um idioma.
 - Texto novo na tela: acrescente a linha em `en.json`. Para achar o que ficou sem tradução, rode com `TRECO_I18N_DEBUG=1` e veja `i18n.misses`.
 - Nomes dos arquivos gerados também mudam ("foto comprimido.jpg" → "foto compressed.jpg"), e o Resumir página escreve em inglês.
+
+## Recados do Windows
+
+### Tamanho padrão da janela (pedido do dono em 01/12/2026: o Mac deve copiar o do Windows)
+
+- No Windows a janela principal abre com **420 × 420** (largura × altura, em pixels do Treco), quase quadrada. Ela fica em `treco_app/ui/window.py`: `W, H = (380, 350) if MAC else (420, 420)`.
+- Na tela isso dá **840 × 840 pixels** (escala 2), num notebook de 1920 × 1080 com Windows em 100%. É o tamanho que o dono aprovou no Windows.
+- Para o Mac copiar: trocar para `W, H = 420, 420` nos dois sistemas. No Mac cada pixel do Treco vira 2 pontos, então a janela fica com 840 × 840 pontos.
+- Conferir se cabe: a altura máxima é `(altura da tela − 56) ÷ 2`. Um MacBook Air de 1440 × 900 pontos dá 422, então 420 cabe por pouco. Se alguma tela for menor, o `pick_scale` corta a altura sozinho; se ainda assim ficar ruim, teste no Mac antes de publicar.
+- O `MIN_W, MIN_H = 340, 330` e a migração `smaller_window` da 1.4 podem continuar como estão.
+- Teste no Mac e mostre a janela para o dono antes de publicar uma versão.
