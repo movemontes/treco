@@ -29,7 +29,7 @@ except Exception:
     DND_OK = False
 
 # quase quadrada; no Mac cada medida vira 2 pontos na tela, e um MacBook tem só uns 900 de altura
-W, H = (340, 330) if MAC else (420, 420)  # Mac: o tamanho que o dono escolheu (03/12/2026)
+W, H = (380, 330) if MAC else (420, 420)  # Mac: o tamanho que o dono escolheu (03/12/2026)
 MIN_W, MIN_H = 340, 330  # menor que isso os botões não cabem
 RAIL_W, TOP_H, BAR_H = 66, 24, 34  # trilho preto à esquerda, faixa de cima e barra de baixo
 PAD, CHIP_H = 12, 17  # margem da área principal e altura das etiquetas de arquivo
