@@ -29,7 +29,7 @@ except Exception:
     DND_OK = False
 
 # quase quadrada; no Mac cada medida vira 2 pontos na tela, e um MacBook tem só uns 900 de altura
-W, H = (380, 350) if MAC else (420, 420)
+W, H = (340, 330) if MAC else (420, 420)  # Mac: o tamanho que o dono escolheu (03/12/2026)
 MIN_W, MIN_H = 340, 330  # menor que isso os botões não cabem
 RAIL_W, TOP_H, BAR_H = 66, 24, 34  # trilho preto à esquerda, faixa de cima e barra de baixo
 PAD, CHIP_H = 12, 17  # margem da área principal e altura das etiquetas de arquivo
@@ -520,21 +520,51 @@ class App:
         if not shown:
             self.hint(ui, area, "Adicione um arquivo primeiro")
             return
-        ry = y
-        for kind in shown:
-            g.icon(KIND_ICON[kind], x, ry + 1, 14, INK)
-            names = OUTS[kind]
-            avail = w - 22 - (len(names) - 1) * 4
-            room = avail - sum(text_width(f, True) for f in names)
-            padding = max(8, min(12, room // len(names)))
-            cx = x + 22
-            for fmt in names:
-                width = text_width(fmt, True) + padding
-                if cx + width > x + w:  # não cabe: continua na linha de baixo
-                    cx, ry = x + 22, ry + 22
+        def layout(wrap_gap, kind_gap, w=w):
+            """Onde fica cada botão; devolve as posições e a altura usada."""
+            spots, ry = [], y
+            for kind in shown:
+                names = OUTS[kind]
+                avail = w - 22 - (len(names) - 1) * 4
+                room = avail - sum(text_width(f, True) for f in names)
+                padding = max(8, min(12, room // len(names)))
+                cx = x + 22
+                spots.append(("icon", kind, x, ry + 1, 14))
+                for fmt in names:
+                    width = text_width(fmt, True) + padding
+                    if cx + width > x + w:  # não cabe: continua na linha de baixo
+                        cx, ry = x + 22, ry + wrap_gap
+                    spots.append(("fmt", kind, fmt, cx, ry, width))
+                    cx += width + 4
+                ry += kind_gap
+            return spots, ry - y - (kind_gap - 16)
+        room_h = h - (22 if "image" in kinds else 0)  # a barra de Qualidade fica embaixo
+        spots, used = layout(22, 26)
+        if used > room_h:  # janela pequena com muitos tipos: aperta as linhas
+            spots, used = layout(19, 21)
+        shift = 0
+        if used > room_h:  # ainda não cabe: rola com a rodinha, com barrinha do lado
+            spots, used = layout(19, 21, w - 16)
+            step = 19
+            rows, visible = -(-used // step), max(1, room_h // step)
+            offset = getattr(self, "convert_scroll", 0)
+            if ui.wheel and ui.over(x, y, w, room_h):
+                offset += ui.wheel
+            offset = ui.scrollbar("convert-scroll", x + w - 11, y, visible * step - 3, rows, visible, offset)
+            offset = max(0, min(rows - visible, offset))
+            self.convert_scroll = offset
+            shift = offset * step
+        for spot in spots:
+            top = spot[3] if spot[0] == "icon" else spot[4]
+            top -= shift
+            if top < y or top + 16 > y + room_h:
+                continue
+            if spot[0] == "icon":
+                g.icon(KIND_ICON[spot[1]], spot[2], top, spot[4], INK)
+            else:
+                _, kind, fmt, cx, ry, width = spot
+                ry = top
                 ui.button(("fmt", kind, fmt), cx, ry, width, 16, fmt, on=lambda k=kind, f=fmt: self.convert_all(k, f), bold=True)
-                cx += width + 4
-            ry += 26
         if "image" in kinds:
             sy = y + h - 11
             g.text(x, sy, "Qualidade", INK, True)
