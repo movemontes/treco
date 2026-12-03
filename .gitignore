@@ -35,3 +35,9 @@ treco_app/ui/fonts/ClashGrotesk-*.otf
 
 # ffmpeg do Windows (baixado no notebook)
 vendor/bin/*.exe
+
+# ffmpeg de Mac Intel (vendor/build_ffmpeg.sh pelo Rosetta) e o Python de Intel
+vendor/bin-intel/ffmpeg
+vendor/bin-intel/ffprobe
+.venv-intel/
+build-intel/

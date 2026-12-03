@@ -1,6 +1,8 @@
 #!/bin/bash
-# Monta o ffmpeg do Treco para Macs com chip Apple (M1 ou mais novo), com whisper e libass.
-# Uso: vendor/build_ffmpeg.sh PASTA_DE_TRABALHO_SEM_ESPACOS
+# Monta o ffmpeg do Treco, com whisper e libass.
+# Chip Apple:  vendor/build_ffmpeg.sh PASTA_DE_TRABALHO_SEM_ESPACOS          -> vendor/bin
+# Mac Intel:   arch -x86_64 vendor/build_ffmpeg.sh OUTRA_PASTA_SEM_ESPACOS  -> vendor/bin-intel
+#              (roda pelo Rosetta; precisa do nasm: brew install nasm)
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -20,12 +22,15 @@ FRIBIDI_V=v1.0.18
 HARFBUZZ_V=15.2.0
 LIBASS_V=0.17.5
 
+ARCH="$(uname -m)"  # arm64 ou x86_64 (com arch -x86_64)
+if [ "$ARCH" = x86_64 ]; then HOST=x86_64-apple-darwin; VPX_TARGET=x86_64-darwin22-gcc; OUT="$HERE/bin-intel"
+else HOST=aarch64-apple-darwin; VPX_TARGET=arm64-darwin22-gcc; OUT="$HERE/bin"; fi
 P="$B/prefix"; S="$B/src"; L="$B/logs"; T="$B/tools"
 mkdir -p "$P" "$S" "$L"
 export MACOSX_DEPLOYMENT_TARGET=13.0
-export CFLAGS="-O2 -arch arm64 -mmacosx-version-min=13.0 -I$P/include"
+export CFLAGS="-O2 -arch $ARCH -mmacosx-version-min=13.0 -I$P/include"
 export CXXFLAGS="$CFLAGS"
-export LDFLAGS="-arch arm64 -mmacosx-version-min=13.0 -L$P/lib"
+export LDFLAGS="-arch $ARCH -mmacosx-version-min=13.0 -L$P/lib"
 export PKG_CONFIG_PATH="$P/lib/pkgconfig"
 export PKG_CONFIG_LIBDIR="$P/lib/pkgconfig"
 JOBS="$(sysctl -n hw.ncpu)"
@@ -54,7 +59,7 @@ b_lame() {
   tarball "https://downloads.sourceforge.net/project/lame/lame/$LAME_V/lame-$LAME_V.tar.gz" "lame-$LAME_V"
   cd "$S/lame-$LAME_V"
   sed -i '' '/lame_init_old/d' include/libmp3lame.sym
-  ./configure --prefix="$P" --host=aarch64-apple-darwin --disable-shared --enable-static --disable-frontend --disable-decoder
+  ./configure --prefix="$P" --host=$HOST --disable-shared --enable-static --disable-frontend --disable-decoder
   make -j"$JOBS" install
 }
 b_ogg() {
@@ -85,7 +90,7 @@ b_x264() {
 b_vpx() {
   clone https://github.com/webmproject/libvpx.git "$VPX_V" libvpx
   cd "$S/libvpx"
-  ./configure --prefix="$P" --target=arm64-darwin22-gcc --disable-shared --enable-static --enable-pic --enable-vp9 --enable-vp8 \
+  ./configure --prefix="$P" --target=$VPX_TARGET --disable-shared --enable-static --enable-pic --enable-vp9 --enable-vp8 \
     --disable-examples --disable-tools --disable-docs --disable-unit-tests
   make -j"$JOBS" install
 }
@@ -118,9 +123,9 @@ b_libass() {
 b_whisper() {
   clone https://github.com/ggml-org/whisper.cpp.git "$WHISPER_V" whisper.cpp
   cd "$S/whisper.cpp"; rm -rf _b
-  cmake -S . -B _b -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$P" -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_OSX_ARCHITECTURES=arm64 \
+  cmake -S . -B _b -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$P" -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_OSX_ARCHITECTURES=$ARCH \
     -DBUILD_SHARED_LIBS=OFF -DWHISPER_BUILD_TESTS=OFF -DWHISPER_BUILD_EXAMPLES=OFF -DWHISPER_COREML=OFF \
-    -DGGML_METAL=OFF -DGGML_BLAS=OFF -DGGML_NATIVE=OFF -DGGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16
+    -DGGML_METAL=OFF -DGGML_BLAS=OFF -DGGML_NATIVE=OFF $( [ "$ARCH" = arm64 ] && echo -DGGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16 )
   cmake --build _b -j"$JOBS"
   cmake --install _b
   cat > "$P/lib/pkgconfig/whisper.pc" <<PC
@@ -147,13 +152,13 @@ b_ffmpeg() {
 
 for lib in lame ogg vorbis opus x264 vpx freetype fribidi harfbuzz libass whisper ffmpeg; do step "$lib" "b_$lib"; done
 
-mkdir -p "$HERE/bin"
-cp "$P/bin/ffmpeg" "$P/bin/ffprobe" "$HERE/bin/"
-strip "$HERE/bin/ffmpeg" "$HERE/bin/ffprobe"
-codesign --force --sign - "$HERE/bin/ffmpeg" "$HERE/bin/ffprobe"
+mkdir -p "$OUT"
+cp "$P/bin/ffmpeg" "$P/bin/ffprobe" "$OUT/"
+strip "$OUT/ffmpeg" "$OUT/ffprobe"
+codesign --force --sign - "$OUT/ffmpeg" "$OUT/ffprobe"
 echo "--- bibliotecas externas do ffmpeg:"
-otool -L "$HERE/bin/ffmpeg" | grep -v -E '/System/Library|/usr/lib/' || echo "nenhuma"
-"$HERE/bin/ffmpeg" -hide_banner -version | head -1
-"$HERE/bin/ffmpeg" -hide_banner -filters | grep -E ' (whisper|ass|subtitles) '
-ls -lh "$HERE/bin"
+otool -L "$OUT/ffmpeg" | grep -v -E '/System/Library|/usr/lib/' || echo "nenhuma"
+"$OUT/ffmpeg" -hide_banner -version | head -1
+"$OUT/ffmpeg" -hide_banner -filters | grep -E ' (whisper|ass|subtitles) '
+ls -lh "$OUT"
 echo "PRONTO"

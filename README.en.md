@@ -53,12 +53,12 @@ Hold **Shift** and drag a file in Finder: the actions pop up around your cursor.
 
 ## How to install
 
-1. [**Download Treco**](https://github.com/movemontes/treco/releases/latest/download/Treco-mac.dmg) (`.dmg` file).
+1. [**Download Treco**](https://github.com/movemontes/treco/releases/latest/download/Treco-mac.dmg) (`.dmg` file). Intel Mac? Get [the Intel version](https://github.com/movemontes/treco/releases/latest/download/Treco-mac-intel.dmg).
 2. Open it and drag **Treco** into **Applications**.
 3. Open Treco from Applications.
 4. The first time, macOS says it can't verify the app. That's because it's free and not from the App Store. Open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**. You only need to do this once.
 
-**Requires:** a Mac with Apple silicon (M1 or newer) and macOS 13 or newer. Translate and Summarize page need macOS 26 (Summarize also needs Apple Intelligence turned on).
+**Requires:** a Mac with Apple silicon (M1 or newer) or Intel, and macOS 13 or newer. Translate and Summarize page need macOS 26; Summarize also needs Apple Intelligence turned on, which only Apple silicon Macs have.
 
 **Permissions macOS may ask for:**
 - **Screen Recording:** to record the screen and for scrolling screenshots.

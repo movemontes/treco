@@ -53,12 +53,12 @@ Segure **Shift** e arraste um arquivo no Finder: as ações aparecem em volta do
 
 ## Como instalar
 
-1. [**Baixe o Treco**](https://github.com/movemontes/treco/releases/latest/download/Treco-mac.dmg) (arquivo `.dmg`).
+1. [**Baixe o Treco**](https://github.com/movemontes/treco/releases/latest/download/Treco-mac.dmg) (arquivo `.dmg`). Mac com processador Intel? Baixe [a versão Intel](https://github.com/movemontes/treco/releases/latest/download/Treco-mac-intel.dmg).
 2. Abra o arquivo e arraste o **Treco** para a pasta **Aplicativos**.
 3. Abra o Treco pelos Aplicativos.
 4. Na primeira vez, o Mac avisa que não consegue verificar o app. Isso acontece porque ele é gratuito e não passou pela loja da Apple. Abra **Ajustes do Sistema → Privacidade e Segurança**, role até o fim e clique em **Abrir Mesmo Assim**. Só precisa fazer isso uma vez.
 
-**Precisa de:** Mac com chip Apple (M1 ou mais novo) e macOS 13 ou mais novo. Traduzir e Resumir página precisam do macOS 26 (o Resumir também precisa da Apple Intelligence ligada).
+**Precisa de:** Mac com chip Apple (M1 ou mais novo) ou com Intel, e macOS 13 ou mais novo. Traduzir e Resumir página precisam do macOS 26; o Resumir também precisa da Apple Intelligence ligada, que só existe nos Macs com chip Apple.
 
 **Permissões que o Mac pode pedir:**
 - **Gravação de Tela:** para gravar a tela e para a captura com rolagem.

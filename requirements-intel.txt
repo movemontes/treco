@@ -1,0 +1,26 @@
+# Mac Intel: o PyMuPDF 2.x não tem versão pronta para Intel, então usa o 1.28.2 (a última que tem).
+# Uso: arch -x86_64 .venv-intel/bin/pip install -r requirements-intel.txt
+# Versões usadas na build de Windows (Python 3.12)
+pillow==13.0.0
+pillow-heif==1.8.1
+tkinterdnd2==0.7.0
+pystray==0.19.5
+pymupdf==1.28.2
+pymupdf4llm==1.28.2
+pypandoc-binary==1.17
+pandas==3.1.1
+openpyxl==3.1.5
+odfpy==1.4.1
+xlrd==2.0.2
+python-pptx==1.0.2
+certifi
+yt-dlp[default]==2026.11.23
+pyinstaller==6.22.3
+pywin32; sys_platform == "win32"
+pyobjc-framework-Cocoa; sys_platform == "darwin"
+pyobjc-framework-Quartz; sys_platform == "darwin"
+pyobjc-framework-Vision; sys_platform == "darwin"
+segno==1.6.6
+pyhanko==0.38.2  # assinatura digital de PDF com certificado A1
+
+# Fora do Python: ffmpeg com os filtros whisper e ass

@@ -7,11 +7,18 @@ A pessoa abre o .dmg e arrasta o Treco para Aplicativos. Não precisa de Python 
 Sai em dist/Treco.app e dist/Treco-<versão>-mac.dmg. Precisa de vendor/bin/ffmpeg e ffprobe
 (vendor/build_ffmpeg.sh) e dos ajudantes treco-translate e treco-summarize (vendor/src).
 
-O app é só para Mac com chip Apple (M1 ou mais novo). Sem conta de desenvolvedor da Apple ele não é
+Para Mac Intel, no mesmo Mac (pelo Rosetta), com o Python de Intel (requirements-intel.txt):
+
+    arch -x86_64 .venv-intel/bin/python vendor/build_mac.py
+
+Usa vendor/bin-intel e sai em dist/Treco-<versão>-mac-intel.dmg.
+
+O app sai para o chip do Python que montou (chip Apple ou Intel). Sem conta de desenvolvedor da Apple ele não é
 "notarizado": na primeira vez a pessoa precisa liberar em Ajustes > Privacidade e Segurança > "Abrir Mesmo Assim".
 O modelo de legendas (148 MB) não vai junto: o Treco baixa na primeira vez que alguém legenda um vídeo.
 """
 import os
+import platform
 import plistlib
 import shutil
 import subprocess
@@ -23,8 +30,10 @@ sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from make_mac_app import VERSION, make_icns  # noqa: E402
 
+INTEL = platform.machine() == "x86_64"  # montando pelo Rosetta, para Mac Intel
+BIN = os.path.join(ROOT, "vendor", "bin-intel" if INTEL else "bin")
 DIST = os.path.join(ROOT, "dist")
-WORK = os.path.join(ROOT, "build")
+WORK = os.path.join(ROOT, "build-intel" if INTEL else "build")
 APP = os.path.join(DIST, "Treco.app")
 TOOLS = ("ffmpeg", "ffprobe", "treco-translate", "treco-summarize")
 EXTRA_PLIST = {
@@ -46,8 +55,8 @@ def run(command, **kw):
 
 def build_app():
     for name in TOOLS:
-        if not os.path.isfile(os.path.join(ROOT, "vendor", "bin", name)):
-            raise SystemExit(f"Falta vendor/bin/{name}")
+        if not os.path.isfile(os.path.join(BIN, name)):
+            raise SystemExit(f"Falta {os.path.relpath(BIN, ROOT)}/{name}")
     icon = os.path.join(tempfile.mkdtemp(), "Treco.icns")
     make_icns(icon)
     sep = os.pathsep
@@ -66,7 +75,7 @@ def build_app():
                "--exclude-module", "PyObjCTest", "--exclude-module", "pytest", "--exclude-module", "IPython",
                "--exclude-module", "matplotlib", "--exclude-module", "win32api", "--exclude-module", "pystray"]
     for name in TOOLS:
-        command += ["--add-binary", f"{ROOT}/vendor/bin/{name}{sep}bin"]
+        command += ["--add-binary", f"{BIN}/{name}{sep}bin"]
     command.append(os.path.join(ROOT, "treco.py"))
     run(command, cwd=ROOT)
     plist_path = os.path.join(APP, "Contents", "Info.plist")
@@ -80,7 +89,7 @@ def build_app():
 
 
 def build_dmg():
-    dmg = os.path.join(DIST, f"Treco-{VERSION}-mac.dmg")
+    dmg = os.path.join(DIST, f"Treco-{VERSION}-mac-intel.dmg" if INTEL else f"Treco-{VERSION}-mac.dmg")
     stage = tempfile.mkdtemp(prefix="treco_dmg_")
     shutil.copytree(APP, os.path.join(stage, "Treco.app"), symlinks=True)
     os.symlink("/Applications", os.path.join(stage, "Aplicativos"))
@@ -90,8 +99,11 @@ def build_dmg():
                 "3. Se o Mac disser que não pode verificar o app: abra Ajustes do Sistema >\n"
                 "   Privacidade e Segurança, role até o fim e clique em \"Abrir Mesmo Assim\".\n"
                 "   Isso só é preciso na primeira vez.\n\n"
-                "Precisa de um Mac com chip Apple (M1 ou mais novo) e macOS 13 ou mais novo.\n"
-                "Traduzir e Resumir página precisam do macOS 26 (o Resumir também da Apple Intelligence).\n")
+                + ("Esta é a versão para Mac com processador Intel, com macOS 13 ou mais novo.\n"
+                   "Traduzir precisa do macOS 26. Resumir página não funciona em Mac Intel (precisa da Apple Intelligence).\n"
+                   if INTEL else
+                   "Precisa de um Mac com chip Apple (M1 ou mais novo) e macOS 13 ou mais novo.\n"
+                   "Traduzir e Resumir página precisam do macOS 26 (o Resumir também da Apple Intelligence).\n"))
     if os.path.exists(dmg):
         os.remove(dmg)
     run(["hdiutil", "create", "-volname", "Treco", "-srcfolder", stage, "-fs", "HFS+", "-format", "UDZO",

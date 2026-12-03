@@ -4,6 +4,7 @@ Só acessa a página pública de "releases" do repositório. Nada do computador 
 """
 import json
 import os
+import platform
 import re
 import shutil
 import subprocess
@@ -43,7 +44,8 @@ def latest():
     version = (data.get("tag_name") or "").lstrip("vV")
     if parse(version) <= parse(VERSION):
         return None
-    ending = "-mac.dmg" if MAC else ".exe"
+    # Mac com chip Apple: Treco-mac.dmg; Mac Intel: Treco-mac-intel.dmg; Windows: o .exe
+    ending = ("-mac-intel.dmg" if platform.machine() == "x86_64" else "-mac.dmg") if MAC else ".exe"
     asset = next((a for a in data.get("assets", []) if a.get("name", "").lower().endswith(ending)), None)
     return {"version": version, "notes": (data.get("body") or "").strip(), "page": data.get("html_url"),
             "download": asset and asset.get("browser_download_url"), "size": asset and asset.get("size")}
